@@ -1,11 +1,11 @@
 // Service Worker: App-Dateien offline verfügbar machen.
 // Bei Änderungen an der App die Versionsnummer erhöhen, damit iPhones das Update laden.
-const VERSION = 'emob-v4';
+const VERSION = 'emob-v5';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/config.js', './js/store.js', './js/stations.js', './js/engine.js', './js/ui.js',
+  './js/app.js', './js/config.js', './js/store.js', './js/stations.js', './js/engine.js', './js/ui.js', './js/db.js',
   './js/views/dashboard.js', './js/views/station.js', './js/views/map.js', './js/views/history.js',
-  './js/views/prices.js', './js/views/tariffs.js', './js/views/settings.js',
+  './js/views/prices.js', './js/views/tariffs.js', './js/views/settings.js', './js/views/car.js',
   './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './vendor/chart.umd.min.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
 ];

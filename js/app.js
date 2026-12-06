@@ -6,8 +6,9 @@ import * as map from './views/map.js';
 import * as history from './views/history.js';
 import * as prices from './views/prices.js';
 import * as tariffs from './views/tariffs.js';
+import * as car from './views/car.js';
 
-const routes = { laden: dashboard, karte: map, historie: history, preise: prices, tarife: tariffs };
+const routes = { laden: dashboard, karte: map, historie: history, preise: prices, tarife: tariffs, auto: car };
 let current = null;
 
 // ---------- Standort ----------

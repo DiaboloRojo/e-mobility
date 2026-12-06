@@ -3,6 +3,7 @@ import { state, save, exportJson, importJson, resetTariffs, resetAll } from '../
 import { GEOCODE_URL } from '../config.js';
 import { esc, fmt, openSheet, closeSheet, readForm, toast } from '../ui.js';
 import { requestGps } from '../app.js';
+import { shareOrDownload } from '../db.js';
 
 export function openSettings(onSaved) {
   const { car, home, settings: s } = state;
@@ -36,7 +37,7 @@ export function openSettings(onSaved) {
 
     <div class="hint">💾 Daten sichern</div>
     <div class="card">
-      <div class="small muted" style="margin-bottom:10px">Alle Daten liegen nur auf diesem Gerät. Mit einer Sicherung kannst du sie auf ein neues Handy übertragen.</div>
+      <div class="small muted" style="margin-bottom:10px">Alle Daten, auch Dokumente und Foto, liegen nur auf diesem Gerät. Sichere sie regelmäßig, z. B. in iCloud Drive über „In Dateien sichern“. Damit kannst du sie auch auf ein neues Handy übertragen.${state.settings.lastBackup ? `<br><b>Letzte Sicherung: ${fmt.date(state.settings.lastBackup)}</b>` : '<br><b>Noch keine Sicherung erstellt.</b>'}</div>
       <div class="grid2">
         <button class="btn secondary" data-export>Sichern</button>
         <label class="btn secondary">Wiederherstellen<input type="file" accept="application/json,.json" data-import hidden></label>
@@ -89,24 +90,22 @@ export function openSettings(onSaved) {
     } catch { out.textContent = 'Suche nicht möglich (offline?)'; }
   });
 
-  sheet.querySelector('[data-export]').addEventListener('click', () => {
-    const blob = new Blob([exportJson()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `e-mobility-sicherung-${new Date().toLocaleDateString('sv-SE')}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  sheet.querySelector('[data-export]').addEventListener('click', async () => {
+    toast('Sicherung wird erstellt …');
+    const blob = new Blob([await exportJson()], { type: 'application/json' });
+    await shareOrDownload(blob, `e-mobility-sicherung-${new Date().toLocaleDateString('sv-SE')}.json`);
+    state.settings.lastBackup = new Date().toISOString(); save();
   });
   sheet.querySelector('[data-import]').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    try { importJson(await file.text()); closeSheet(); toast('Daten wiederhergestellt'); onSaved?.(); }
+    try { await importJson(await file.text()); closeSheet(); toast('Daten wiederhergestellt'); onSaved?.(); }
     catch (err) { toast(err.message); }
   });
   sheet.querySelector('[data-reset-tariffs]').addEventListener('click', () => {
     if (confirm('Alle Tarife durch die Beispieltarife ersetzen? Die Ladehistorie bleibt erhalten.')) { resetTariffs(); toast('Tarife zurückgesetzt'); }
   });
-  sheet.querySelector('[data-reset-all]').addEventListener('click', () => {
-    if (confirm('Wirklich ALLE Daten löschen (Tarife, Historie, Auto)?')) { resetAll(); closeSheet(); toast('Zurückgesetzt'); onSaved?.(); }
+  sheet.querySelector('[data-reset-all]').addEventListener('click', async () => {
+    if (confirm('Wirklich ALLE Daten löschen (Tarife, Historie, Auto, Dokumente)?')) { await resetAll(); closeSheet(); toast('Zurückgesetzt'); onSaved?.(); }
   });
 }

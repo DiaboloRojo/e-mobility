@@ -6,6 +6,7 @@ import { esc, fmt, badge, banner, icon, setTopbar, segmented, bindSegmented, rou
 import { origin, geo, requestGps } from '../app.js';
 import { showStation, kWhToCharge } from './station.js';
 import { openSettings } from './settings.js';
+import { carPhotoUrl, openAppointments, daysUntil, dueLabel } from './car.js';
 
 let filter = 'all';
 let root;
@@ -63,7 +64,10 @@ function draw() {
   const savings = best && nearestPriced && nearestPriced !== best ? nearestPriced.total - best.total : 0;
   const { socNow, socTarget } = state.settings;
 
+  const dueSoon = openAppointments().filter((a) => daysUntil(a.due) <= 30);
   root.innerHTML = `
+    ${state.hasCarPhoto ? '<a href="#/auto" class="car-banner small" id="dash-car" style="display:block"><div class="car-banner-text"><div class="car-name">' + esc(state.car.name) + '</div></div></a>' : ''}
+    ${dueSoon.map((a) => `<a href="#/auto" style="text-decoration:none">${banner(`🔧 <span><b>${esc(a.title)}</b> ${dueLabel(daysUntil(a.due)).text} (${fmt.date(a.due)})</span>`, 'warn')}</a>`).join('')}
     ${data.error ? banner(`⚠️ ${esc(data.error)}${data.stations.length ? ' Es werden gespeicherte Daten angezeigt.' : ''}`, 'warn') : ''}
     ${state.settings.useGps && geo.error ? banner(`📍 Standort nicht verfügbar (${esc(geo.error)}). Es wird ${esc(state.home.name)} verwendet.`, 'warn') : ''}
 
@@ -71,7 +75,7 @@ function draw() {
       <div class="row">
         <div class="bold">📍 ${esc(o.name)}</div>
         <div class="spacer"></div>
-        <div class="small muted">${data.loading ? '<span class="spinner" style="display:inline-block;vertical-align:middle"></span>' : `${offers.length} Ladepunkte · ${state.settings.radiusKm} km`}</div>
+        <div class="small muted">${data.loading ? '<span class="spinner" style="display:inline-block;vertical-align:middle"></span>' : `${offers.length} Ladepunkt${offers.length === 1 ? "" : "e"} · ${state.settings.radiusKm} km`}</div>
       </div>
       <div style="margin-top:12px">${segmented('filter', [['all', 'Alle'], ['ac', 'Normal (AC)'], ['dc', 'Schnell (DC)']], filter)}</div>
       <div style="margin-top:14px">
@@ -115,6 +119,10 @@ function draw() {
     ${data.source ? `<div class="hint">Ladepunkte: ${esc(data.source)}${data.source === 'OpenStreetMap' ? ' © OpenStreetMap-Mitwirkende' : ''}</div>` : ''}
   `;
 
+  if (state.hasCarPhoto) carPhotoUrl().then((url) => {
+    const el = root?.querySelector('#dash-car');
+    if (el && url) el.style.backgroundImage = `url('${url}')`;
+  });
   bindSegmented(root, 'filter', (v) => { filter = v; draw(); });
   const slider = root.querySelector('[data-soc]');
   slider.addEventListener('change', () => { state.settings.socNow = +slider.value; save(); draw(); });

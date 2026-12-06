@@ -212,3 +212,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 /* Kartenkacheln: etwas moderner abgestimmt */
 .tiles-light { filter: saturate(0.75) brightness(1.03); }
 .tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
+
+/* Mein Auto */
+.car-banner { position: relative; height: 220px; border-radius: 28px; overflow: hidden; margin-bottom: 8px;
+  background: var(--hero) center / cover no-repeat; box-shadow: var(--shadow); }
+.car-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6)); }
+.car-placeholder { position: absolute; inset: 0; display: grid; place-items: center; }
+.car-placeholder svg { width: 120px; height: 120px; fill: none; stroke: rgba(255,255,255,.85); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.car-banner-text { position: absolute; left: 18px; right: 18px; bottom: 14px; z-index: 1; color: #fff; }
+.car-name { font-size: 24px; font-weight: 800; }
+.car-sub { font-size: 13px; opacity: .92; }
+.photo-btn { position: absolute; top: 12px; right: 12px; z-index: 1; background: rgba(0,0,0,.35); color: #fff; font-size: 13px; font-weight: 700;
+  padding: 7px 12px; border-radius: 99px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer; }
+.car-banner.small { height: 150px; border-radius: 24px; margin-bottom: 14px; }
+.car-banner.small .car-name { font-size: 20px; }
+.badge.line svg { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; }
+.tabbar { grid-template-columns: repeat(6, 1fr); }
+.tabbar a { font-size: 10px; }

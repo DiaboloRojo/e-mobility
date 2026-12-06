@@ -1,4 +1,5 @@
 // Datenhaltung im Browser (localStorage). Alles bleibt auf dem Gerät.
+import { putFile, clearFiles, getFile, blobToDataUrl, dataUrlToBlob } from './db.js';
 import { DEFAULT_CAR, DEFAULT_HOME, DEFAULT_SETTINGS, SEED_TARIFFS, SEED_STATIONS, SEED_VERSION } from './config.js';
 
 const KEY = 'emobility.v1';
@@ -21,6 +22,10 @@ function fresh() {
     snapshots: [],
     sessions: [],
     customStations: SEED_STATIONS.map((x) => ({ ...x })),
+    vehicle: { plate: '', firstRegistration: '', mileage: 0, mileageDate: '' },
+    hasCarPhoto: false,
+    documents: [],      // { id, title, category, date, amount, fileName, mime, size }
+    appointments: [],   // { id, title, type, due, note, done }
     seedVersion: SEED_VERSION,
     stationCache: null,
   };
@@ -52,6 +57,7 @@ function load() {
     return migrate({
       ...base, ...s,
       customStations: s.customStations || [],
+      vehicle: { ...base.vehicle, ...s.vehicle },
       seedVersion: s.seedVersion || 1,
       settings: { ...base.settings, ...s.settings },
       home: { ...base.home, ...s.home },
@@ -134,20 +140,45 @@ export function deleteCustomStation(id) {
   save();
 }
 
-// ---------- Sicherung ----------
-export function exportJson() {
-  const { stationCache, ...rest } = state;
-  return JSON.stringify(rest, null, 2);
+// ---------- Dokumente, Termine, Foto ----------
+export function newId() { return uid(); }
+export function upsertItem(list, item) {
+  if (!item.id) { item.id = uid(); state[list].push(item); }
+  else { const i = state[list].findIndex((x) => x.id === item.id); state[list][i] = item; }
+  save();
+  return item;
 }
-export function importJson(text) {
+export function removeItem(list, id) {
+  state[list] = state[list].filter((x) => x.id !== id);
+  save();
+}
+
+// ---------- Sicherung (inkl. Dokumente und Foto) ----------
+export async function exportJson() {
+  const { stationCache, ...rest } = state;
+  const files = {};
+  const ids = [...state.documents.map((d) => d.id), ...(state.hasCarPhoto ? ['carPhoto'] : [])];
+  for (const id of ids) {
+    const blob = await getFile(id);
+    if (blob) files[id] = await blobToDataUrl(blob);
+  }
+  return JSON.stringify({ ...rest, files });
+}
+export async function importJson(text) {
   const data = JSON.parse(text);
   if (!data || !Array.isArray(data.tariffs) || !Array.isArray(data.sessions)) {
     throw new Error('Keine gültige e-Mobility-Sicherung.');
   }
-  Object.assign(state, migrate({ ...fresh(), ...data, customStations: data.customStations || [], seedVersion: data.seedVersion || 1, stationCache: null }));
+  const { files = {}, ...rest } = data;
+  await clearFiles();
+  for (const [id, url] of Object.entries(files)) await putFile(id, await dataUrlToBlob(url));
+  const base = fresh();
+  Object.assign(state, migrate({ ...base, ...rest, vehicle: { ...base.vehicle, ...rest.vehicle },
+    customStations: rest.customStations || [], seedVersion: rest.seedVersion || 1, stationCache: null }));
   save();
 }
-export function resetAll() {
+export async function resetAll() {
+  await clearFiles();
   Object.assign(state, fresh());
   recordSnapshots();
 }
