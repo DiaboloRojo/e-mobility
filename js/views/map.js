@@ -31,9 +31,10 @@ export function mount(el) {
   const o = origin();
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   map = L.map('map', { zoomControl: false, attributionControl: true }).setView([o.lat, o.lon], 11);
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`, {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>',
+  // OpenStreetMap-Standardkarte (frei, ohne Schlüssel). Im Dunkelmodus per Filter abgedunkelt.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, className: dark ? 'tiles-dark' : 'tiles-light',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
   }).addTo(map);
   map.attributionControl.setPrefix(false);
   L.circle([o.lat, o.lon], { radius: state.settings.radiusKm * 1000, color: '#00c2a8', weight: 1.5, fillOpacity: 0.05 }).addTo(map);
@@ -54,7 +55,10 @@ export function mount(el) {
 function loadStations() {
   const o = origin();
   getStations({ lat: o.lat, lon: o.lon }, state.settings.radiusKm)
-    .then((res) => { stations = res.stations; drawMarkers(); })
+    .then((res) => {
+      stations = res.stations; drawMarkers();
+      if (res.error) toast('Kartendaten gerade nicht erreichbar – bitte später neu öffnen');
+    })
     .catch((e) => toast(e.message));
 }
 

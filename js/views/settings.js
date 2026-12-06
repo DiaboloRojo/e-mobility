@@ -46,7 +46,7 @@ export function openSettings(onSaved) {
       <div style="height:8px"></div>
       <button class="btn danger block" data-reset-all>Alles zurücksetzen</button>
     </div>
-    <div class="hint" style="text-align:center">e-Mobility · Karten © OpenStreetMap-Mitwirkende, © CARTO</div>`;
+    <div class="hint" style="text-align:center">e-Mobility · Karten © OpenStreetMap-Mitwirkende</div>`;
 
   let geoHit = null;
   const sheet = openSheet('Einstellungen', html, {

@@ -21,8 +21,10 @@ export function mount(el) {
   load(false);
 }
 
+export function unmount() { root = null; }
+
 async function load(force) {
-  data.loading = true; draw();
+  data.loading = true; if (root) draw();
   if (state.settings.useGps) await requestGps();
   try {
     const o = origin();

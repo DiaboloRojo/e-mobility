@@ -20,19 +20,28 @@ export async function getStations(origin, radiusKm, opts = {}) {
   return { ...res, stations: [...res.stations, ...own] };
 }
 
+let inflight = null;   // laufende Anfrage teilen statt doppelt zu fragen
+let lastGood = null;   // letztes erfolgreiches Ergebnis im Speicher
+
 async function getRemoteStations(origin, radiusKm, { force = false } = {}) {
-  const c = state.stationCache;
+  const c = state.stationCache || lastGood;
   const sameArea = c && c.radiusKm === radiusKm && distanceKm(c.origin, origin) < 1;
   if (!force && sameArea && Date.now() - c.fetchedAt < STATION_REFRESH_MS) {
     return { stations: c.stations, fromCache: true, source: c.source };
   }
   try {
-    const key = state.settings.ocmKey?.trim();
-    const stations = key ? await fetchOcm(origin, radiusKm, key) : await fetchOverpass(origin, radiusKm);
-    const source = key ? 'Open Charge Map' : 'OpenStreetMap';
-    state.stationCache = { fetchedAt: Date.now(), origin, radiusKm, stations, source };
-    save();
-    return { stations, fromCache: false, source };
+    if (!inflight) {
+      inflight = (async () => {
+        const key = state.settings.ocmKey?.trim();
+        const stations = key ? await fetchOcm(origin, radiusKm, key) : await fetchOverpass(origin, radiusKm);
+        const source = key ? 'Open Charge Map' : 'OpenStreetMap';
+        lastGood = { fetchedAt: Date.now(), origin, radiusKm, stations, source };
+        state.stationCache = lastGood;
+        save();
+        return { stations, fromCache: false, source };
+      })().finally(() => { inflight = null; });
+    }
+    return await inflight;
   } catch (err) {
     if (c) return { stations: c.stations, fromCache: true, source: c.source, error: err.message };
     throw err;
@@ -43,14 +52,14 @@ async function getRemoteStations(origin, radiusKm, { force = false } = {}) {
 async function fetchOverpass({ lat, lon }, radiusKm) {
   const q = `[out:json][timeout:25];nwr["amenity"="charging_station"](around:${Math.round(radiusKm * 1000)},${lat},${lon});out center tags;`;
   let lastErr;
-  for (const url of OVERPASS_URLS) {
+  for (const url of [...OVERPASS_URLS, OVERPASS_URLS[0]]) {
     try {
       const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
       if (!res.ok) throw new Error('OpenStreetMap antwortet mit Fehler ' + res.status);
       const json = await res.json();
       return json.elements.map(fromOsm).filter(Boolean);
-    } catch (e) { lastErr = e; }
+    } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 1500)); }
   }
   throw lastErr || new Error('Ladepunkte konnten nicht geladen werden.');
 }

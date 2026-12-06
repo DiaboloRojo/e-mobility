@@ -208,3 +208,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .chart-box.small { height: 200px; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); border-top-color: var(--accent); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Kartenkacheln: etwas moderner abgestimmt */
+.tiles-light { filter: saturate(0.75) brightness(1.03); }
+.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }

@@ -35,6 +35,7 @@ export const PRICE_LEVELS = { cheap: 0.50, medium: 0.63 };
 export const OVERPASS_URLS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 export const OCM_URL = 'https://api.openchargemap.io/v3/poi';
 export const GEOCODE_URL = 'https://nominatim.openstreetmap.org/search';
