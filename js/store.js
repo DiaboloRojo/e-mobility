@@ -1,5 +1,5 @@
 // Datenhaltung im Browser (localStorage). Alles bleibt auf dem Gerät.
-import { DEFAULT_CAR, DEFAULT_HOME, DEFAULT_SETTINGS, SEED_TARIFFS } from './config.js';
+import { DEFAULT_CAR, DEFAULT_HOME, DEFAULT_SETTINGS, SEED_TARIFFS, SEED_STATIONS, SEED_VERSION } from './config.js';
 
 const KEY = 'emobility.v1';
 const listeners = new Set();
@@ -20,8 +20,27 @@ function fresh() {
     tariffs: seedTariffs(),
     snapshots: [],
     sessions: [],
+    customStations: SEED_STATIONS.map((x) => ({ ...x })),
+    seedVersion: SEED_VERSION,
     stationCache: null,
   };
+}
+
+/** Bringt ältere Installationen auf den aktuellen Stand, ohne eigene Daten zu überschreiben */
+function migrate(s) {
+  const v = s.seedVersion || 1;
+  if (v < 2) {
+    s.customStations = s.customStations || [];
+    if (!s.tariffs.some((t) => /jet/i.test(t.name))) {
+      const jet = SEED_TARIFFS.find((t) => t.provider === 'JET');
+      s.tariffs.push({ id: uid(), updatedAt: new Date().toISOString(), ...jet });
+    }
+    for (const st of SEED_STATIONS) {
+      if (!s.customStations.some((x) => x.id === st.id)) s.customStations.push({ ...st });
+    }
+  }
+  s.seedVersion = SEED_VERSION;
+  return s;
 }
 
 function load() {
@@ -30,12 +49,14 @@ function load() {
     if (!raw) return fresh();
     const s = JSON.parse(raw);
     const base = fresh();
-    return {
+    return migrate({
       ...base, ...s,
+      customStations: s.customStations || [],
+      seedVersion: s.seedVersion || 1,
       settings: { ...base.settings, ...s.settings },
       home: { ...base.home, ...s.home },
       car: { ...base.car, ...s.car },
-    };
+    });
   } catch {
     return fresh();
   }
@@ -101,6 +122,18 @@ export function deleteSession(id) {
   save();
 }
 
+// ---------- Eigene Ladepunkte ----------
+export function addCustomStation(st) {
+  st.id = 'own-' + uid();
+  st.source = 'Eigener Eintrag';
+  state.customStations.push(st);
+  save();
+}
+export function deleteCustomStation(id) {
+  state.customStations = state.customStations.filter((s) => s.id !== id);
+  save();
+}
+
 // ---------- Sicherung ----------
 export function exportJson() {
   const { stationCache, ...rest } = state;
@@ -111,7 +144,7 @@ export function importJson(text) {
   if (!data || !Array.isArray(data.tariffs) || !Array.isArray(data.sessions)) {
     throw new Error('Keine gültige e-Mobility-Sicherung.');
   }
-  Object.assign(state, fresh(), data, { stationCache: null });
+  Object.assign(state, migrate({ ...fresh(), ...data, customStations: data.customStations || [], seedVersion: data.seedVersion || 1, stationCache: null }));
   save();
 }
 export function resetAll() {

@@ -1,8 +1,8 @@
 // Detailansicht eines Ladepunkts (Bottom-Sheet)
-import { state } from '../store.js';
+import { state, deleteCustomStation } from '../store.js';
 import { quotesFor, chargeTime } from '../engine.js';
 import { distanceKm } from '../stations.js';
-import { esc, fmt, openSheet, routeUrl } from '../ui.js';
+import { esc, fmt, openSheet, closeSheet, routeUrl } from '../ui.js';
 import { origin } from '../app.js';
 import { openSessionForm } from './history.js';
 
@@ -58,9 +58,13 @@ export function showStation(st) {
       ${st.connectors.map((c) => `<div class="list-item" style="cursor:default"><div class="grow">${esc(c.type)}</div>
         <div class="right muted">${c.count}× ${c.kw ? fmt.num(c.kw) + ' kW' : 'k. A.'}</div></div>`).join('')}
     </div>` : ''}
+    ${st.source === 'Eigener Eintrag' ? '<button class="btn danger block" data-delown>Eigenen Ladepunkt löschen</button>' : ''}
     <div class="hint">Quelle: ${esc(st.source)}${st.source === 'OpenStreetMap' ? ' (© OpenStreetMap-Mitwirkende)' : ''}</div>`;
 
   const sheet = openSheet('Ladepunkt', html);
+  sheet.querySelector('[data-delown]')?.addEventListener('click', () => {
+    if (confirm('Diesen eigenen Ladepunkt löschen?')) { deleteCustomStation(st.id); closeSheet(); location.reload(); }
+  });
   sheet.querySelector('[data-log]').onclick = () => {
     openSessionForm({
       station: st.title, operator: st.operator, dc: st.isDC, kWh: Math.round(kWh),

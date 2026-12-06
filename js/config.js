@@ -49,6 +49,7 @@ export const SEED_TARIFFS = [
   { name: 'Electra App (ohne Abo)', provider: 'Electra', kind: 'contract', operators: ['Electra'], ac: 0.54, dc: 0.54, monthlyFee: 0, active: true, color: '#7c4dff', note: 'Stand Mai 2026. Ad-hoc mit Kreditkarte an der Säule: 0,69 €/kWh.' },
   { name: 'Electra+ Smart (Abo)', provider: 'Electra', kind: 'contract', operators: ['Electra'], ac: 0.34, dc: 0.34, monthlyFee: 4.99, active: false, color: '#b388ff', note: 'Stand Mai 2026, „ab“-Preis. Aktivieren, wenn du das Abo abschließt.' },
   { name: 'Electra App bei Ionity/Fastned', provider: 'Electra', kind: 'contract', operators: ['Ionity', 'Fastned'], ac: 0.75, dc: 0.75, monthlyFee: 0, active: true, color: '#9575cd', note: 'Stand Mai 2026, ohne Abo.' },
+  { name: 'JET ad-hoc', provider: 'JET', kind: 'adhoc', operators: ['JET'], ac: 0.49, dc: 0.49, monthlyFee: 0, active: true, color: '#ffd600', note: 'Schnellladen an JET-Tankstellen, ohne App oder Ladekarte.' },
   { name: 'EnBW mobility+ (EnBW-Säulen)', provider: 'EnBW', kind: 'contract', operators: ['EnBW'], ac: 0.59, dc: 0.59, monthlyFee: 0, active: true, color: '#1e88e5', note: EX },
   { name: 'EnBW mobility+ (Fremdsäulen)', provider: 'EnBW', kind: 'contract', operators: [], ac: 0.69, dc: 0.69, monthlyFee: 0, active: true, color: '#64b5f6', note: 'Laut EnBW je nach Säule 0,56–0,89 €/kWh. ' + EX },
   { name: 'Mainzer Stadtwerke ad-hoc', provider: 'Mainzer Stadtwerke', kind: 'adhoc', operators: ['Mainzer', 'Mainova', 'Stadtwerke Mainz'], ac: 0.55, dc: 0.65, monthlyFee: 0, active: true, color: '#e53935', note: EX },
@@ -59,3 +60,12 @@ export const SEED_TARIFFS = [
   { name: 'Shell Recharge', provider: 'Shell', kind: 'contract', operators: [], ac: 0.59, dc: 0.69, monthlyFee: 0, active: false, color: '#fbc02d', note: EX },
   { name: 'ADAC e-Charge', provider: 'ADAC', kind: 'contract', operators: [], ac: 0.59, dc: 0.69, monthlyFee: 0, active: false, color: '#ffc400', note: EX },
 ];
+
+/** Eigene Ladepunkte, die in den Kartendaten fehlen (in der App über Karte → + ergänzbar) */
+export const SEED_STATIONS = [
+  { id: 'own-jet-mainz-weisenau', title: 'JET Tankstelle Mainz-Weisenau', operator: 'JET', address: 'Wormser Str. 135, 55130 Mainz',
+    lat: 49.982, lon: 8.30591, maxKW: 0, isDC: true, points: 1, connectors: [{ type: 'CCS', kw: null, count: 1 }], priceText: '', source: 'Eigener Eintrag' },
+];
+
+/** Bei neuen Starttarifen/-Ladepunkten erhöhen, damit bestehende Installationen sie bekommen */
+export const SEED_VERSION = 2;

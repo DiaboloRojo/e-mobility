@@ -8,7 +8,19 @@ import { state, save } from './store.js';
  * { id, title, operator, address, lat, lon, maxKW, isDC, points, connectors:[{type,kw,count}], priceText, source }
  */
 
-export async function getStations(origin, radiusKm, { force = false } = {}) {
+/** Ladepunkte aus Kartendaten + eigene Ladepunkte */
+export async function getStations(origin, radiusKm, opts = {}) {
+  let res;
+  try { res = await getRemoteStations(origin, radiusKm, opts); }
+  catch (err) { res = { stations: [], fromCache: false, source: '', error: err.message }; }
+  const own = (state.customStations || []).filter((c) => distanceKm(origin, c) <= radiusKm
+    // nicht doppelt zeigen, falls die Kartendaten den Ladepunkt inzwischen kennen
+    && !res.stations.some((s) => distanceKm(s, c) < 0.08 && s.operator.toLowerCase().includes(c.operator.toLowerCase())));
+  if (!res.stations.length && !own.length && res.error) throw new Error(res.error);
+  return { ...res, stations: [...res.stations, ...own] };
+}
+
+async function getRemoteStations(origin, radiusKm, { force = false } = {}) {
   const c = state.stationCache;
   const sameArea = c && c.radiusKm === radiusKm && distanceKm(c.origin, origin) < 1;
   if (!force && sameArea && Date.now() - c.fetchedAt < STATION_REFRESH_MS) {

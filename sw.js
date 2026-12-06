@@ -1,6 +1,6 @@
 // Service Worker: App-Dateien offline verfügbar machen.
 // Bei Änderungen an der App die Versionsnummer erhöhen, damit iPhones das Update laden.
-const VERSION = 'emob-v2';
+const VERSION = 'emob-v3';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/config.js', './js/store.js', './js/stations.js', './js/engine.js', './js/ui.js',
